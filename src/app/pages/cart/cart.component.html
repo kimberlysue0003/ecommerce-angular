@@ -1,0 +1,224 @@
+<div class="min-h-screen bg-gray-50">
+  <div class="container mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold text-gray-900 mb-8">Shopping Cart</h1>
+
+    <!-- Empty Cart State -->
+    <div *ngIf="cart.items.length === 0" class="text-center py-12 bg-white rounded-lg shadow">
+      <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+      </svg>
+      <h2 class="text-xl font-medium text-gray-900 mb-2">Your cart is empty</h2>
+      <p class="text-gray-600 mb-6">Add some products to get started!</p>
+      <button
+        (click)="continueShopping()"
+        class="bg-indigo-600 text-white px-6 py-3 rounded-md hover:bg-indigo-700">
+        Start Shopping
+      </button>
+    </div>
+
+    <!-- Cart with Items -->
+    <div *ngIf="cart.items.length > 0" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Cart Items -->
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-lg shadow">
+          <div class="p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-xl font-semibold">Cart Items ({{ cart.totalItems }})</h2>
+              <button
+                (click)="clearCart()"
+                class="text-sm text-red-600 hover:text-red-700">
+                Clear Cart
+              </button>
+            </div>
+
+            <!-- Cart Item -->
+            <div *ngFor="let item of cart.items" class="border-b pb-4 mb-4 last:border-b-0">
+              <div class="flex gap-4">
+                <!-- Product Image -->
+                <a [routerLink]="['/products', item.product.slug]">
+                  <img
+                    [src]="item.product.image"
+                    [alt]="item.product.name"
+                    class="w-24 h-24 object-cover rounded-lg">
+                </a>
+
+                <!-- Product Details -->
+                <div class="flex-1">
+                  <div class="flex justify-between">
+                    <div>
+                      <a [routerLink]="['/products', item.product.slug]"
+                         class="text-lg font-medium text-gray-900 hover:text-indigo-600">
+                        {{ item.product.name }}
+                      </a>
+                      <div class="mt-1 text-sm text-gray-600">
+                        <span *ngIf="item.color">Color: {{ item.color }}</span>
+                        <span *ngIf="item.color && item.size" class="mx-2">•</span>
+                        <span *ngIf="item.size">Size: {{ item.size }}</span>
+                      </div>
+                    </div>
+                    <button
+                      (click)="removeItem(item.id)"
+                      class="text-gray-400 hover:text-red-600">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="mt-4 flex items-center justify-between">
+                    <!-- Quantity Controls -->
+                    <div class="flex items-center gap-2">
+                      <button
+                        (click)="decrementQuantity(item)"
+                        class="w-8 h-8 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-100">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" />
+                        </svg>
+                      </button>
+                      <input
+                        type="number"
+                        [(ngModel)]="item.quantity"
+                        (change)="updateQuantity(item, item.quantity)"
+                        min="1"
+                        class="w-16 text-center border border-gray-300 rounded-md py-1">
+                      <button
+                        (click)="incrementQuantity(item)"
+                        class="w-8 h-8 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-100">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    <!-- Item Price -->
+                    <div class="text-right">
+                      <p class="text-sm text-gray-600">Price: ${{ item.product.price }}</p>
+                      <p class="text-lg font-semibold text-gray-900">
+                        Subtotal: ${{ item.subtotal.toFixed(2) }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shipping Options -->
+        <div class="bg-white rounded-lg shadow mt-6 p-6">
+          <h3 class="text-lg font-semibold mb-4">Shipping Options</h3>
+          <div class="space-y-3">
+            <label *ngFor="let method of getShippingMethods()"
+                   class="flex items-center justify-between p-3 border rounded-lg cursor-pointer hover:border-indigo-500"
+                   [ngClass]="shippingMethod === method.id ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300'">
+              <div class="flex items-center">
+                <input
+                  type="radio"
+                  [value]="method.id"
+                  [(ngModel)]="shippingMethod"
+                  (change)="updateShippingMethod(method.id)"
+                  class="mr-3 text-indigo-600">
+                <div>
+                  <p class="font-medium">{{ method.name }}</p>
+                  <p class="text-sm text-gray-600">{{ method.description }}</p>
+                </div>
+              </div>
+              <span class="font-semibold">
+                {{ method.price === 0 ? 'FREE' : '$' + method.price.toFixed(2) }}
+              </span>
+            </label>
+          </div>
+          <div class="mt-4 p-3 bg-blue-50 rounded-lg">
+            <p class="text-sm text-blue-800">
+              <strong>Estimated Delivery:</strong> {{ getEstimatedDelivery() }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="lg:col-span-1">
+        <div class="bg-white rounded-lg shadow p-6 sticky top-4">
+          <h2 class="text-xl font-semibold mb-4">Order Summary</h2>
+
+          <!-- Promo Code -->
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Promo Code</label>
+            <div class="flex gap-2">
+              <input
+                type="text"
+                [(ngModel)]="promoCode"
+                placeholder="Enter code"
+                class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <button
+                (click)="applyPromoCode()"
+                class="bg-gray-200 text-gray-700 px-4 py-2 rounded-md hover:bg-gray-300">
+                Apply
+              </button>
+            </div>
+            <p *ngIf="promoError" class="mt-1 text-sm text-red-600">{{ promoError }}</p>
+            <div *ngIf="promoDiscount > 0" class="mt-2 flex items-center justify-between text-sm">
+              <span class="text-green-600">Promo Applied: {{ promoDiscount }}% off</span>
+              <button (click)="removePromoCode()" class="text-red-600 hover:text-red-700">Remove</button>
+            </div>
+          </div>
+
+          <!-- Price Breakdown -->
+          <div class="space-y-2 border-t pt-4">
+            <div class="flex justify-between text-gray-700">
+              <span>Subtotal</span>
+              <span>${{ orderSummary.subtotal.toFixed(2) }}</span>
+            </div>
+            <div *ngIf="promoDiscount > 0" class="flex justify-between text-green-600">
+              <span>Discount ({{ promoDiscount }}%)</span>
+              <span>-${{ ((orderSummary.subtotal * promoDiscount) / 100).toFixed(2) }}</span>
+            </div>
+            <div class="flex justify-between text-gray-700">
+              <span>Shipping</span>
+              <span>{{ orderSummary.shipping === 0 ? 'FREE' : '$' + orderSummary.shipping.toFixed(2) }}</span>
+            </div>
+            <div class="flex justify-between text-gray-700">
+              <span>Tax</span>
+              <span>${{ orderSummary.tax.toFixed(2) }}</span>
+            </div>
+          </div>
+
+          <!-- Total -->
+          <div class="border-t mt-4 pt-4">
+            <div class="flex justify-between text-lg font-semibold">
+              <span>Total</span>
+              <span>${{ orderSummary.total.toFixed(2) }}</span>
+            </div>
+          </div>
+
+          <!-- Checkout Button -->
+          <button
+            (click)="proceedToCheckout()"
+            class="w-full mt-6 bg-indigo-600 text-white py-3 rounded-md hover:bg-indigo-700 transition-colors">
+            Proceed to Checkout
+          </button>
+
+          <!-- Continue Shopping -->
+          <button
+            (click)="continueShopping()"
+            class="w-full mt-3 bg-gray-200 text-gray-700 py-3 rounded-md hover:bg-gray-300 transition-colors">
+            Continue Shopping
+          </button>
+
+          <!-- Security Badge -->
+          <div class="mt-6 text-center">
+            <div class="flex items-center justify-center gap-2 text-sm text-gray-600">
+              <svg class="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+              </svg>
+              Secure Checkout
+            </div>
+            <p class="text-xs text-gray-500 mt-1">Your payment information is encrypted</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

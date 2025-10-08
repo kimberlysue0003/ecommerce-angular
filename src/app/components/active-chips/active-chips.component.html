@@ -1,0 +1,12 @@
+<div *ngIf="chips.length > 0" class="flex gap-2 text-sm">
+  <span
+    *ngFor="let chip of chips; let i = index"
+    class="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1">
+    {{ chip.label }}
+    <button
+      (click)="chip.onClose()"
+      class="text-gray-500 hover:text-black">
+      ×
+    </button>
+  </span>
+</div>
